@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JS Object Quiz System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+        }
+        .container-box {
+            max-width: 800px;
+        }
+        .option-btn {
+            transition: all 0.15s ease-in-out;
+            cursor: pointer;
+        }
+        .option-btn:hover {
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+            transform: translateY(-2px);
+        }
+        .selected {
+            border-color: #4f46e5;
+            background-color: #eef2ff;
+        }
+        
+        /* --- NEW CSS FOR ROTATING EFFECT --- */
+        @keyframes rotateTitle {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .rotating-text {
+            display: inline-block;
+            animation: rotateTitle 40s linear infinite; /* 40s duration, continuous rotation */
+            font-size: 1.5rem; /* Large font size */
+            font-weight: 800; /* Extra bold */
+            color: #4f46e5; /* Indigo color for visibility */
+            padding: 8px 0;
+        }
+        /* ------------------------------------- */
+    </style>
+</head>
+<body class="p-4 md:p-8 flex justify-center min-h-screen">
+
+    <div class="container-box w-full">
+        <header class="text-center mb-8">
+            <h1 id="quizTitle" class="text-4xl font-extrabold text-indigo-700 mb-2">Python Data Types Quiz</h1>
+            
+            <div id="rotatingTitle" class="mb-4">
+                <span class="rotating-text">Prepared By Mr. Katongo</span>
+            </div>
+            <p class="text-gray-600 font-medium">Test your knowledge!</p>
+        </header>
+
+        <div id="userInput" class="bg-white p-6 md:p-10 rounded-xl shadow-2xl border border-gray-200 mb-6">
+            <h2 class="text-2xl font-bold text-indigo-700 mb-4">Learner Details</h2>
+            <div class="space-y-4">
+                <div>
+                    <label for="learnerName" class="block text-sm font-medium text-gray-700">Learner Name</label>
+                    <input type="text" id="learnerName" placeholder="Enter your full name" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2 focus:ring-indigo-500 focus:border-indigo-500">
+                </div>
+                <div>
+                    <label for="learnerId" class="block text-sm font-medium text-gray-700">Learner ID</label>
+                    <input type="text" id="learnerId" placeholder="Enter your ID or Student Number" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2 focus:ring-indigo-500 focus:border-indigo-500">
+                </div>
+            </div>
+            <button id="startQuizButton" class="w-full mt-6 bg-green-500 text-white font-semibold py-3 rounded-xl shadow-lg hover:bg-green-600 transition duration-150" disabled>
+                Start Quiz
+            </button>
+        </div>
+        
+        <div id="timerDisplay" class="text-right text-xl font-bold text-gray-700 mb-4 hidden">
+            Time Elapsed: <span id="timeElapsed" class="text-indigo-600">00:00</span>
+        </div>
+        
+        <div id="quizContainer" class="bg-white p-6 md:p-10 rounded-xl shadow-2xl border border-gray-200 hidden">
+            
+            <div id="questionView">
+                <p id="progress" class="text-sm font-semibold text-indigo-500 mb-3"></p>
+                <div class="mb-6 p-4 bg-gray-50 border-l-4 border-indigo-400 rounded-lg shadow-sm">
+                    <h2 id="questionText" class="text-xl font-bold text-gray-800 whitespace-pre-wrap"></h2>
+                </div>
+                
+                <div id="optionsContainer" class="space-y-4 mb-8">
+                    </div>
+
+                <div class="flex justify-between items-center">
+                    <p id="hintText" class="text-sm text-gray-500 italic"></p>
+                    <button id="nextButton" class="bg-indigo-600 text-white font-semibold py-3 px-8 rounded-full shadow-lg hover:bg-indigo-700 disabled:opacity-50 transition duration-150" disabled>
+                        Next Question
+                    </button>
+                </div>
+            </div>
+
+            <div id="resultsView" class="hidden">
+                <h2 class="text-3xl font-bold text-center text-green-700 mb-4">Quiz Complete!</h2>
+                <div class="text-center mb-8 p-4 bg-green-50 rounded-lg border border-green-300">
+                    <p class="text-xl text-gray-800">Your Score: <span id="finalScore" class="text-4xl font-extrabold text-green-600"></span> / <span id="totalQuestions"></span></p>
+                    </div>
+
+                <h3 class="text-2xl font-semibold text-gray-700 mb-4 border-b pb-2">Review</h3>
+                <div id="reviewContainer" class="space-y-6">
+                    </div>
+
+                <button id="restartButton" class="w-full mt-10 bg-indigo-500 text-white font-semibold py-3 rounded-xl shadow-lg hover:bg-indigo-600 transition duration-150">
+                    Restart Quiz
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- QUIZ DATA DEFINED AS A NATIVE JAVASCRIPT ARRAY OF OBJECTS ---
+        const QUIZ_QUESTIONS = [
+            // ... (Your existing quiz questions remain here) ...
+            {
+                question: "What is the output of the following code?\n\n```python\nmy_list = [10, 20, 30]\nmy_list.append(40)\nprint(my_list)\n```",
+                hint: "The `.append()` method modifies a list directly, or 'in-place'.",
+                answerOptions: [
+                    { text: "[10, 20, 30]", rationale: "This would be the output if the list was not modified, but `.append()` changes the original list.", isCorrect: false },
+                    { text: "[10, 20, 30, 40]", rationale: "Lists are mutable, and `.append()` adds the new item to the end of the original list.", isCorrect: true },
+                    { text: "(10, 20, 30, 40)", rationale: "This represents a tuple (note the parentheses), not a list.", isCorrect: false },
+                    { text: "It raises an error", rationale: "This operation is a standard and valid method for a list object, so no error is raised.", isCorrect: false }
+                ]
+            },
+            {
+                question: "What happens when you try to execute this code?\n\n```python\nmy_tuple = (10, 20, 30)\nmy_tuple[0] = 40\n```",
+                hint: "Consider the core difference between a list and a tuple regarding modification.",
+                answerOptions: [
+                    { text: "It raises a TypeError", rationale: "Tuples are immutable, meaning their contents cannot be changed after creation. Attempting to assign a new value to an index raises a TypeError.", isCorrect: true },
+                    { text: "my_tuple becomes (40, 20, 30)", rationale: "This would be true if `my_tuple` were a list. Tuples do not support item assignment.", isCorrect: false },
+                    { text: "It raises an IndexError", rationale: "An IndexError occurs if you try to access an index that doesn't exist (e.g., `my_tuple[5]`). Index `0` exists, but it cannot be modified.", isCorrect: false },
+                    { text: "my_tuple becomes [40, 20, 30]", rationale: "This syntax would not change the variable's data type from a tuple to a list.", isCorrect: false }
+                ]
+            },
+            {
+                question: "What is the value of `my_set` after this code runs?\n\n```python\nmy_set = {1, 2, 3, 2, 1}\n```",
+                hint: "This data structure automatically handles duplicate elements.",
+                answerOptions: [
+                    { text: "{1, 2, 3, 2, 1}", rationale: "A set's definition does not allow for duplicate items to be stored.", isCorrect: false },
+                    { text: "{1, 2, 3}", rationale: "Sets, by definition, only store unique elements. All duplicates (like the second `1` and `2`) are automatically discarded upon creation.", isCorrect: true },
+                    { text: "[1, 2, 3]", rationale: "This represents a list (note the square brackets), not a set.", isCorrect: false },
+                    { text: "(1, 2, 3, 2, 1)", rationale: "This represents a tuple, which would preserve all duplicate elements and their order.", isCorrect: false }
+                ]
+            },
+            {
+                question: "How do you access the value `\"Zoe\"` from the dictionary `person = {\"name\": \"Zoe\", \"age\": 28}`?",
+                hint: "Accessing dictionary values is done by referencing their unique key.",
+                answerOptions: [
+                    { text: "person[0]", rationale: "Dictionaries are accessed by keys, not by numerical index (like a list).", isCorrect: false },
+                    { text: "person.name", rationale: "This 'dot notation' syntax is used for accessing object attributes, not standard dictionary keys.", isCorrect: false },
+                    { text: "person(\"name\")", rationale: "Parentheses are used for calling functions, not for accessing dictionary items.", isCorrect: false },
+                    { text: "person[\"name\"]", rationale: "You use square brackets containing the key (in this case, the string \"name\") to retrieve its associated value.", isCorrect: true }
+                ]
+            },
+            {
+                question: "What is the data type of the result of `10 / 4` in Python 3?",
+                hint: "Standard division (using a single `/`) always results in this data type, even if the numbers divide evenly.",
+                answerOptions: [
+                    { text: "int", rationale: "This would be the result of 'floor division' using `10 // 4`, which equals `2`.", isCorrect: false },
+                    { text: "float", rationale: "Standard division `/` always produces a `float` (in this case, `2.5`) to ensure precision is not accidentally lost.", isCorrect: true },
+                    { text: "str", rationale: "A mathematical operation between two numbers will not result in a string.", isCorrect: false },
+                    { text: "complex", rationale: "This type is only produced if one of the operands is a complex number.", isCorrect: false }
+                ]
+            }
+        ];
+        
+        // --- QUIZ LOGIC VARIABLES ---
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let userResponses = [];
+        let selectedOptionIndex = null;
+        let questions = []; 
+        
+        // 🚀 STEP 3: TIMER VARIABLES ADDED
+        let startTime = null;
+        let elapsedTime = 0; // Stores time in seconds
+        let timerInterval = null;
+
+
+        // --- DOM Elements ---
+        const quizTitleEl = document.getElementById('quizTitle');
+        const userInputEl = document.getElementById('userInput');
+        const learnerNameEl = document.getElementById('learnerName');
+        const learnerIdEl = document.getElementById('learnerId');
+        const startQuizButton = document.getElementById('startQuizButton');
+
+        const timerDisplayEl = document.getElementById('timerDisplay');
+        const timeElapsedEl = document.getElementById('timeElapsed');
+
+        const quizContainerEl = document.getElementById('quizContainer');
+        const questionViewEl = document.getElementById('questionView');
+        const resultsViewEl = document.getElementById('resultsView');
+        const progressEl = document.getElementById('progress');
+        const questionTextEl = document.getElementById('questionText');
+        const optionsContainerEl = document.getElementById('optionsContainer');
+        const hintTextEl = document.getElementById('hintText');
+        const nextButton = document.getElementById('nextButton');
+        const finalScoreEl = document.getElementById('finalScore');
+        const totalQuestionsEl = document.getElementById('totalQuestions');
+        const reviewContainerEl = document.getElementById('reviewContainer');
+        const restartButton = document.getElementById('restartButton');
+
+        // Shuffles an array (Fisher-Yates algorithm)
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+        }
+        
+        // 🚀 STEP 4: TIMER FUNCTIONS
+        function formatTime(seconds) {
+            const minutes = Math.floor(seconds / 60);
+            const remainingSeconds = seconds % 60;
+            const paddedMinutes = String(minutes).padStart(2, '0');
+            const paddedSeconds = String(remainingSeconds).padStart(2, '0');
+            return `${paddedMinutes}:${paddedSeconds}`;
+        }
+
+        function startTimer() {
+            startTime = Date.now();
+            timerInterval = setInterval(() => {
+                elapsedTime = Math.floor((Date.now() - startTime) / 1000);
+                timeElapsedEl.textContent = formatTime(elapsedTime);
+            }, 1000);
+        }
+
+        function stopTimer() {
+            clearInterval(timerInterval);
+        }
+
+        function initQuiz() {
+            // Reset core variables
+            currentQuestionIndex = 0;
+            score = 0;
+            userResponses = [];
+            elapsedTime = 0;
+            timeElapsedEl.textContent = formatTime(0);
+            
+            // Hide quiz and results, show input
+            quizContainerEl.classList.add('hidden');
+            resultsViewEl.classList.add('hidden');
+            timerDisplayEl.classList.add('hidden');
+            userInputEl.classList.remove('hidden');
+
+            // Shuffle questions and answers for a fresh start
+            questions = JSON.parse(JSON.stringify(QUIZ_QUESTIONS));
+            shuffleArray(questions);
+            questions.forEach(q => shuffleArray(q.answerOptions));
+
+            // Set Total Questions
+            totalQuestionsEl.textContent = questions.length;
+            
+            // Re-enable input for restart
+            learnerNameEl.disabled = false;
+            learnerIdEl.disabled = false;
+            startQuizButton.textContent = 'Start Quiz';
+            
+            // Check initial state to set button status
+            toggleStartButton(); 
+        }
+
+        // 🚀 STEP 5: START QUIZ FUNCTION
+        function startQuiz() {
+            const name = learnerNameEl.value.trim();
+            const id = learnerIdEl.value.trim();
+            
+            if (!name || !id) {
+                alert("Please enter both your Name and ID to start the quiz.");
+                return;
+            }
+
+            // Lock input fields
+            learnerNameEl.disabled = true;
+            learnerIdEl.disabled = true;
+            
+            // Update visibility
+            userInputEl.classList.add('hidden');
+            quizContainerEl.classList.remove('hidden');
+            questionViewEl.classList.remove('hidden');
+            timerDisplayEl.classList.remove('hidden');
+
+            // Start the timer
+            startTimer();
+
+            displayQuestion(currentQuestionIndex);
+        }
+
+        function displayQuestion(index) {
+            const question = questions[index];
+            selectedOptionIndex = null;
+            nextButton.disabled = true;
+
+            // Update progress and hint
+            progressEl.textContent = `Question ${index + 1} of ${questions.length}`;
+            hintTextEl.textContent = `Hint: ${question.hint}`;
+            questionTextEl.textContent = question.question;
+
+            // Render options
+            optionsContainerEl.innerHTML = '';
+            
+            question.answerOptions.forEach((option, i) => {
+                const optionEl = document.createElement('div');
+                optionEl.className = 'option-btn p-4 bg-white border-2 border-gray-200 rounded-lg shadow-md hover:shadow-lg transition duration-150';
+                optionEl.textContent = option.text;
+                
+                // Add click listener
+                optionEl.addEventListener('click', () => selectAnswer(i, optionEl));
+                optionsContainerEl.appendChild(optionEl);
+            });
+        }
+
+        function selectAnswer(index, element) {
+            // Deselect previous selection
+            Array.from(optionsContainerEl.children).forEach(el => {
+                el.classList.remove('selected', 'border-indigo-600', 'bg-indigo-50');
+                el.classList.add('border-gray-200', 'bg-white');
+            });
+
+            // Select current one
+            element.classList.add('selected', 'border-indigo-600', 'bg-indigo-50');
+            selectedOptionIndex = index;
+            nextButton.disabled = false;
+        }
+
+        function handleNext() {
+            if (selectedOptionIndex === null) return;
+
+            const question = questions[currentQuestionIndex];
+            const chosenOption = question.answerOptions[selectedOptionIndex];
+
+            // Record response
+            userResponses.push({
+                question: question.question,
+                chosen: chosenOption.text,
+                isCorrect: chosenOption.isCorrect,
+                correctOption: question.answerOptions.find(opt => opt.isCorrect),
+                rationale: chosenOption.rationale
+            });
+
+            // Update score
+            if (chosenOption.isCorrect) {
+                score++;
+            }
+
+            // Move to next question or show results
+            currentQuestionIndex++;
+            if (currentQuestionIndex < questions.length) {
+                displayQuestion(currentQuestionIndex);
+            } else {
+                showResults();
+            }
+        }
+
+        function showResults() {
+            stopTimer(); // 🛑 Stop the timer when the quiz ends
+
+            questionViewEl.classList.add('hidden');
+            resultsViewEl.classList.remove('hidden');
+            timerDisplayEl.classList.add('hidden'); // Hide the timer display
+
+            finalScoreEl.textContent = score;
+
+            // 🚀 STEP 6: Call the function to store results and update final score display
+            saveResultsToDatabase();
+
+            // Populate Review Section (unchanged logic)
+            reviewContainerEl.innerHTML = '';
+            userResponses.forEach((response, index) => {
+                const isCorrect = response.isCorrect;
+                const icon = isCorrect ? '✅' : '❌';
+                const rationale = isCorrect ? response.rationale : response.correctOption.rationale;
+                const userChoiceText = isCorrect ? '' : `<p class="text-sm font-semibold mt-1">Your Answer: <span class="text-red-700">${response.chosen}</span></p>`;
+                
+                const reviewItem = document.createElement('div');
+                reviewItem.className = `p-4 rounded-xl border-l-8 ${isCorrect ? 'border-green-600' : 'border-red-600'} bg-white shadow-md`;
+                
+                reviewItem.innerHTML = `
+                    <p class="text-lg font-bold text-gray-800 mb-1">${icon} Question ${index + 1}:</p>
+                    <p class="text-md text-gray-700 mb-2 whitespace-pre-wrap">${response.question}</p>
+                    
+                    ${userChoiceText}
+
+                    <p class="text-sm font-semibold mt-2">Correct Option: <span class="text-green-700">${response.correctOption.text}</span></p>
+
+                    <div class="mt-2 p-3 text-sm rounded ${isCorrect ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}">
+                        <p class="font-bold">Rationale:</p>
+                        <p>${rationale}</p>
+                    </div>
+                `;
+                reviewContainerEl.appendChild(reviewItem);
+            });
+        }
+        
+        // 🚀 STEP 7: FUNCTION TO SEND DATA TO PHP BACKEND
+        function saveResultsToDatabase() {
+            const quizResultsData = {
+                learner_name: learnerNameEl.value.trim(),
+                learner_id: learnerIdEl.value.trim(),
+                score: score,
+                total_questions: questions.length,
+                time_taken_seconds: elapsedTime,
+                timestamp: new Date().toISOString()
+            };
+
+            // Display time taken in the results view
+            const resultBox = document.querySelector('#resultsView > div');
+            
+            // Check if the element already exists to avoid duplication on restart attempts
+            if (!document.getElementById('timeTakenDisplay')) {
+                 const timeTakenP = document.createElement('p');
+                 timeTakenP.id = 'timeTakenDisplay';
+                 timeTakenP.className = 'text-xl text-gray-700 mt-4';
+                 timeTakenP.innerHTML = `Time Taken: <span class="text-3xl font-extrabold text-indigo-600">${formatTime(elapsedTime)}</span>`;
+                 resultBox.appendChild(timeTakenP);
+            }
+           
+            
+            // --- ACTUAL BACKEND INTEGRATION USING FETCH API (PHP is assumed) ---
+            fetch('save_score.php', { // This URL points to your PHP file
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(quizResultsData),
+            })
+            .then(response => response.json())
+            .then(data => {
+                if(data.success) {
+                    console.log('Score saved successfully:', data.message);
+                    // Optionally show a save confirmation message to the user
+                    const saveStatus = document.createElement('p');
+                    saveStatus.className = 'text-green-600 text-center mt-4 font-semibold';
+                    saveStatus.textContent = 'Score successfully recorded!';
+                    resultBox.appendChild(saveStatus);
+                } else {
+                    console.error('Error saving score:', data.error);
+                    alert('Error saving score: ' + data.error);
+                }
+            })
+            .catch((error) => {
+                console.error('Network or Server Error:', error);
+                alert('Connection error. Could not save score. Check server connection.');
+            });
+        }
+        
+        // Function to toggle the start button based on input
+        const toggleStartButton = () => {
+            const name = learnerNameEl.value.trim();
+            const id = learnerIdEl.value.trim();
+            startQuizButton.disabled = !(name && id);
+        };
+
+        // Event Listeners
+        nextButton.addEventListener('click', handleNext);
+        restartButton.addEventListener('click', initQuiz);
+        
+        // 🚀 STEP 8: NEW EVENT LISTENERS
+        startQuizButton.addEventListener('click', startQuiz);
+        learnerNameEl.addEventListener('input', toggleStartButton);
+        learnerIdEl.addEventListener('input', toggleStartButton);
+
+        // Initialize the application when the window loads
+        window.onload = initQuiz;
+
+    </script>
+</body>
+</html>
